@@ -8,9 +8,82 @@ import {
 	handleOptionsUpdate
 } from '$lib/functions/waveHelpers';
 import stageData from '../lib/data/stages/ro_stage_data/ro6/level_rogue6_1-1.json' with { type: 'json' };
+import stage3_7 from '$lib/data/stages/ro_stage_data/ro6/level_rogue6_3-7.json';
+import stage2_6 from '$lib/data/stages/ro_stage_data/ro6/level_rogue6_2-6.json';
+import weatherOptions from '$lib/data/is/black/weather.json';
 import type { MapConfig, WaveAction } from '$lib/types';
 import relicsBlack from '$lib/data/is/black/relics.json';
 import { createRelicSelectionStore } from '$lib/functions/relicSelection';
+import { compileSpecialMods } from '$lib/functions/statHelpers';
+
+describe('black weather hidden groups', () => {
+	const weather = weatherOptions.find((option) => option.id === 'rogue_6_weather_1_c')!;
+	const specialMods = compileSpecialMods([weather.effects]);
+
+	it.each([stage3_7.data[0], stage2_6.data[0]])(
+		'uses both fallback groups in $levelId',
+		(mapConfig) => {
+			expect(compileHiddenGroups([], false, mapConfig, 'rogue_black', specialMods)).toEqual([
+				'shsdgo',
+				'shsdgo2'
+			]);
+		}
+	);
+
+	it('uses shsdgo4 alone when it is present in the waves', () => {
+		expect(compileHiddenGroups([], false, stageData.data[0], 'rogue_black', specialMods)).toEqual([
+			'shsdgo4'
+		]);
+	});
+
+	it.each([
+		['rogue_6_weather_1_a', ['shsdgo']],
+		['rogue_6_weather_1_b', ['shsdgo2']]
+	])('preserves the groups for %s', (id, expected) => {
+		const effect = weatherOptions.find((option) => option.id === id)!;
+		expect(
+			compileHiddenGroups(
+				[],
+				false,
+				stage3_7.data[0],
+				'rogue_black',
+				compileSpecialMods([effect.effects])
+			)
+		).toEqual(expected);
+	});
+
+	it.each([
+		{ eliteMode: false, seed: 0, baseCount: 75, weatherCount: 81 },
+		{ eliteMode: false, seed: 0.99, baseCount: 80, weatherCount: 86 },
+		{ eliteMode: true, seed: 0, baseCount: 85, weatherCount: 91 },
+		{ eliteMode: true, seed: 0.99, baseCount: 90, weatherCount: 96 }
+	])(
+		'counts rogue6_3-7 as $weatherCount with weather (elite=$eliteMode, seed=$seed)',
+		({ eliteMode, seed, baseCount, weatherCount }) => {
+			const mapConfig = stage3_7.data[0] as unknown as MapConfig;
+			const modeEffects = eliteMode ? stage3_7.data[0].elite_mods : stage3_7.data[0].n_mods;
+			const randomSeeds = Array(50).fill(seed);
+			const run = (withWeather: boolean) => {
+				const groups = compileHiddenGroups(
+					[],
+					eliteMode,
+					mapConfig,
+					'rogue_black',
+					compileSpecialMods([modeEffects], [withWeather ? weather.effects : null])
+				);
+				return buildWaveScenario(mapConfig, 'random', groups, eliteMode, randomSeeds, '');
+			};
+
+			expect(run(false).timeline?.count).toBe(baseCount);
+			const scenario = run(true);
+			expect(scenario.timeline?.count).toBe(weatherCount);
+			const dogs = scenario.waveData
+				.flatMap((wave) => wave.fragments.flatMap((fragment) => fragment.actions))
+				.filter((action) => action.key === 'enemy_2137_shsdgo');
+			expect(dogs.reduce((count, action) => count + action.count, 0)).toBe(6);
+		}
+	);
+});
 
 describe('black relic options', () => {
 	it.each([

@@ -936,6 +936,23 @@ export const getRandomGroups = (fragment, hiddenGroups) => {
 	return filteredPackedGroups;
 };
 
+const resolveHiddenGroupEnable = (
+	group: string,
+	mapConfig: Pick<MapConfig, 'waves'> | null | undefined,
+	rogueTopic: RogueTopic
+): string[] => {
+	if (rogueTopic === 'rogue_black' && group === 'shsdgo4') {
+		const hasGroup = mapConfig?.waves?.some((wave) =>
+			wave.fragments.some((fragment) =>
+				fragment.actions.some((action) => action.hiddenGroup === group)
+			)
+		);
+		// Some Black stages split the level 3 weather spawns across the two lower-level groups.
+		if (!hasGroup) return ['shsdgo', 'shsdgo2'];
+	}
+	return [group];
+};
+
 export const compileHiddenGroups = (
 	hiddenGroups,
 	eliteMode,
@@ -952,7 +969,7 @@ export const compileHiddenGroups = (
 		for (const mod of specialMods.system) {
 			switch (mod.key) {
 				case 'level_hidden_group_enable':
-					enabledGroups.push(mod.valueStr);
+					enabledGroups.push(...resolveHiddenGroupEnable(mod.valueStr, mapConfig, rogueTopic));
 					break;
 				case 'level_hidden_group_disable':
 					disabledGroups.push(mod.valueStr);
