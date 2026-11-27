@@ -55,7 +55,6 @@ export const statMods = derived(
 		resolvedRelics,
 		difficultyMods,
 		resolvedUniqueRelics,
-		diff10ModifierStore,
 		eliteMode,
 		runes,
 		activeFloorEffects,
@@ -67,7 +66,6 @@ export const statMods = derived(
 		$resolvedRelics,
 		$difficultyMods,
 		$resolvedUniqueRelics,
-		$diff10Modifier,
 		$eliteMode,
 		$runes,
 		$activeFloorEffects,
@@ -90,10 +88,6 @@ export const statMods = derived(
 			runes: { key: $eliteMode ? 'elite_ops' : 'combat_ops', mods: [$runes, $allMods] },
 			diff: { key: 'difficulty', mods: $difficultyMods, stackType: 'mul' },
 			others: [
-				{
-					key: 'N10',
-					mods: [$diff10Modifier]
-				},
 				{
 					key: 'phantom_variation_title',
 					mods: $activeFloorEffects.map((ele) => ele.effects),
