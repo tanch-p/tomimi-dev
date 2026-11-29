@@ -67,7 +67,7 @@
 		"addDesc": "每进入一个新区域，所有敌人攻击力和生命值额外+1%",
 		"effects": [
 			{
-				"targets": ["ALL"],
+				"targets": ["not_trap"],
 				"mods": [
 					{
 						"key": "hp",
